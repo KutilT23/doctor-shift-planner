@@ -1,3 +1,7 @@
+// Autor: Tomáš Kutil, C4c
+// Projekt: Doctor Shift Planner (pololetní práce I., Plánování směn v malé nemocnici)
+// Soubor: Schedule.cs, datový model rozpisu (den × typ služby → seznam lékařů)
+
 namespace App.Models;
 
 public class Schedule

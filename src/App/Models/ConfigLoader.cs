@@ -1,3 +1,7 @@
+// Autor: Tomáš Kutil, C4c
+// Projekt: Doctor Shift Planner (pololetní práce I., Plánování směn v malé nemocnici)
+// Soubor: ConfigLoader.cs, načtení konfigurace z JSON souboru
+
 using System.Text.Json;
 
 namespace App.Models;

@@ -1,3 +1,7 @@
+// Autor: Tomáš Kutil, C4c
+// Projekt: Doctor Shift Planner (pololetní práce I., Plánování směn v malé nemocnici)
+// Soubor: Config.cs, datový model konfigurace (počet dní, lékaři, počty lidí na službu)
+
 namespace App.Models;
 
 public class Config
