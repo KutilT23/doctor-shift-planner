@@ -1,0 +1,18 @@
+namespace App.Models;
+
+public class Schedule
+{
+    public int Days { get; }
+    private readonly List<int>[,] _slots;
+
+    public Schedule(int days)
+    {
+        Days = days;
+        _slots = new List<int>[days, 2];
+        for (int d = 0; d < days; d++)
+            for (int s = 0; s < 2; s++)
+                _slots[d, s] = new List<int>();
+    }
+
+    public List<int> Get(int day, ShiftType type) => _slots[day, (int)type];
+}
