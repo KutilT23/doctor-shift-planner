@@ -10,4 +10,7 @@ public class Config
     public List<Doctor> Doctors { get; set; } = new();
     public int DoctorsPerDayShift { get; set; } = 1;
     public int DoctorsPerNightShift { get; set; } = 1;
+    public SearchMode Mode { get; set; } = SearchMode.Unlimited;
+    public int LimitN { get; set; } = 0;          // pro režim Limit
+    public int TimeoutSeconds { get; set; } = 0;  // pro režim Timeout
 }

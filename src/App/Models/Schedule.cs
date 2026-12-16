@@ -18,5 +18,17 @@ public class Schedule
                 _slots[d, s] = new List<int>();
     }
 
+        // Spočítá, kolik služeb má lékař v dosud vyplněném rozpisu.
+    public int CountShifts(int doctorId)
+    {
+        int count = 0;
+        for (int d = 0; d < Days; d++)
+        {
+            if (_slots[d, 0].Contains(doctorId)) count++;
+            if (_slots[d, 1].Contains(doctorId)) count++;
+        }
+        return count;
+    }
+
     public List<int> Get(int day, ShiftType type) => _slots[day, (int)type];
 }

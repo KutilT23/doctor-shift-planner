@@ -8,17 +8,36 @@ using App.Rules;
 
 var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
 var config = ConfigLoader.Load(configPath);
-var rules = new List<IRule> { new MaxOneShiftPerDayRule(), new NoDayAfterNightRule() };
+var rules = RuleFactory.Create(config);
 
+string Names(List<int> ids) =>
+    string.Join(",", ids.Select(id => config.Doctors.First(x => x.Id == id).Name));
+
+// Zdroj zrušení: v režimu Timeout se token zruší sám po uplynutí času.
+using var cts = new CancellationTokenSource();
+if (config.Mode == SearchMode.Timeout)
+    cts.CancelAfter(TimeSpan.FromSeconds(config.TimeoutSeconds));
+
+var sw = System.Diagnostics.Stopwatch.StartNew();
 var solver = new Solver(config, rules);
+
+int shown = 0;
+int found = 0;
 int n = solver.Solve(s =>
 {
-    for (int d = 0; d < s.Days; d++)
+    found++;
+    if (shown < 3)
     {
-        string day = string.Join(",", s.Get(d, ShiftType.Day).Select(id => config.Doctors.First(x => x.Id == id).Name));
-        string night = string.Join(",", s.Get(d, ShiftType.Night).Select(id => config.Doctors.First(x => x.Id == id).Name));
-        Console.WriteLine($"Den {d + 1}: denní={day}  noční={night}");
+        shown++; // vypíšeme jen první 3 rozpisy
+        for (int d = 0; d < s.Days; d++)
+            Console.WriteLine($"Den {d + 1}: denní={Names(s.Get(d, ShiftType.Day))}  noční={Names(s.Get(d, ShiftType.Night))}");
+        Console.WriteLine();
     }
-    Console.WriteLine();
-});
+
+    // Režim Limit: po dosažení N řešení zrušíme token a solver skončí.
+    if (config.Mode == SearchMode.Limit && found >= config.LimitN)
+        cts.Cancel();
+}, cts.Token);
+
 Console.WriteLine($"Počet řešení: {n}");
+Console.WriteLine($"Čas: {sw.Elapsed.TotalSeconds:F2} s");

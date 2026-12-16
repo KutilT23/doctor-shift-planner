@@ -3,6 +3,7 @@
 // Soubor: ConfigLoader.cs, načtení konfigurace z JSON souboru
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace App.Models;
 
@@ -12,7 +13,11 @@ public static class ConfigLoader
     {
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<Config>(json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+            })
             ?? throw new InvalidDataException("Konfigurace je prázdná.");
     }
 }

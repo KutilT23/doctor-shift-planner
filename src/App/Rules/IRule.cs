@@ -13,4 +13,8 @@ public interface IRule
     // Vrací true, pokud je možné do služby (day, type) přidat lékaře doctorId,
     // aniž by se porušilo pravidlo. Rozpis je zatím jen částečně vyplněný.
     bool CanAssign(Schedule schedule, Config config, int day, ShiftType type, int doctorId);
+
+     // Kontrola hotového rozpisu. Výchozí implementace nic nezakazuje,
+    // takže ji musí přepsat jen pravidla, která to potřebují.
+    bool IsValid(Schedule schedule, Config config) => true;
 }

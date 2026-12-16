@@ -18,20 +18,26 @@ public class Solver
         _rules = rules;
     }
 
-    // Najde všechna řešení. Řešení se předávají callbackem, ne ukládají do paměti.
-    public int Solve(Action<Schedule> onSolution)
+    // Hledá řešení, dokud není token zrušen (Limit i Timeout ruší token zvenku).
+    public int Solve(Action<Schedule> onSolution, CancellationToken token)
     {
         var schedule = new Schedule(_config.Days);
         int count = 0;
-        Fill(schedule, 0, onSolution, ref count);
+        Fill(schedule, 0, onSolution, token, ref count);
         return count;
     }
 
     // slot = pořadové číslo služby: 0 = den 0 denní, 1 = den 0 noční, 2 = den 1 denní, ...
-    private void Fill(Schedule schedule, int slot, Action<Schedule> onSolution, ref int count)
+    private void Fill(Schedule schedule, int slot, Action<Schedule> onSolution,
+                      CancellationToken token, ref int count)
     {
+        if (token.IsCancellationRequested) return; // někdo požádal o ukončení
+
         if (slot == _config.Days * 2)
         {
+            // Hotový rozpis musí projít i kontrolou pravidel typu "minimum".
+            if (!_rules.All(r => r.IsValid(schedule, _config))) return;
+
             count++;
             onSolution(schedule);
             return;
@@ -41,17 +47,20 @@ public class Solver
         var type = slot % 2 == 0 ? ShiftType.Day : ShiftType.Night;
         int needed = type == ShiftType.Day ? _config.DoctorsPerDayShift : _config.DoctorsPerNightShift;
 
-        FillShift(schedule, slot, day, type, needed, 0, onSolution, ref count);
+        FillShift(schedule, slot, day, type, needed, 0, onSolution, token, ref count);
     }
 
     // Vybírá 'needed' lékařů pro jednu službu. Index lékaře roste, aby se
     // stejná dvojice neprobírala dvakrát (A,B a B,A).
     private void FillShift(Schedule schedule, int slot, int day, ShiftType type,
-                           int needed, int startIdx, Action<Schedule> onSolution, ref int count)
+                           int needed, int startIdx, Action<Schedule> onSolution,
+                           CancellationToken token, ref int count)
     {
+        if (token.IsCancellationRequested) return;
+
         if (needed == 0)
         {
-            Fill(schedule, slot + 1, onSolution, ref count);
+            Fill(schedule, slot + 1, onSolution, token, ref count);
             return;
         }
 
@@ -62,7 +71,7 @@ public class Solver
 
             var list = schedule.Get(day, type);
             list.Add(id);                                   // zkusíme
-            FillShift(schedule, slot, day, type, needed - 1, i + 1, onSolution, ref count);
+            FillShift(schedule, slot, day, type, needed - 1, i + 1, onSolution, token, ref count);
             list.RemoveAt(list.Count - 1);                  // vrátíme zpět (backtrack)
         }
     }
