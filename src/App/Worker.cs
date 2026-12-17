@@ -15,6 +15,7 @@ public class Worker
     private readonly CancellationToken _token;
     private readonly ManualResetEventSlim _gate;
     private Thread? _thread;
+    private readonly Action _onFinished;
 
     public int Id { get; }
     public volatile WorkerState State = WorkerState.Idle; // čte se z jiného vlákna, proto volatile
@@ -22,8 +23,9 @@ public class Worker
     public long Found => Interlocked.Read(ref _found);
     public int TasksDone;
 
-    public Worker(int id, Solver solver, ConcurrentQueue<Schedule> queue,
-                  Action<Schedule> onSolution, ManualResetEventSlim gate, CancellationToken token)
+        public Worker(int id, Solver solver, ConcurrentQueue<Schedule> queue,
+                  Action<Schedule> onSolution, ManualResetEventSlim gate,
+                  CancellationToken token, Action onFinished)
     {
         Id = id;
         _solver = solver;
@@ -31,6 +33,7 @@ public class Worker
         _onSolution = onSolution;
         _gate = gate;
         _token = token;
+        _onFinished = onFinished;
     }
 
     public void Start()
@@ -61,6 +64,7 @@ public class Worker
         finally
         {
             State = WorkerState.Finished;
+            _onFinished();
         }
     }
 }

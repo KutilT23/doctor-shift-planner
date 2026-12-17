@@ -1,63 +1,39 @@
 ﻿// Autor: Tomáš Kutil, C4c
 // Projekt: Doctor Shift Planner (pololetní práce I., Plánování směn v malé nemocnici)
-// Soubor: Program.cs, vstupní bod aplikace
+// Soubor: Program.cs, vstupní bod aplikace, textové menu
 
-using System.Collections.Concurrent;
 using App;
 using App.Models;
 using App.Rules;
 
-var configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
+// Cesta ke konfiguraci: jako argument (App.exe moje.json), jinak config.json vedle programu.
+var configPath = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "config.json");
 var config = ConfigLoader.Load(configPath);
 var rules = RuleFactory.Create(config);
+var controller = new Controller(config, rules);
 
-using var cts = new CancellationTokenSource();
-if (config.Mode == SearchMode.Timeout)
-    cts.CancelAfter(TimeSpan.FromSeconds(config.TimeoutSeconds));
+Console.WriteLine($"Konfigurace: {configPath}");
+Console.WriteLine($"Dní: {config.Days}, lékařů: {config.Doctors.Count}, vláken: {config.Threads}, režim: {config.Mode}");
+Console.WriteLine("Příkazy: start, status, pause, resume, restart, quit");
 
-var gate = new ManualResetEventSlim(true); // true = otevřená brána = běží
-var solver = new Solver(config, rules, gate);
-var queue = new ConcurrentQueue<Schedule>(solver.CreateTasks());
-
-long found = 0;
-var workers = new List<Worker>();
-for (int i = 1; i <= config.Threads; i++)
+while (true)
 {
-    workers.Add(new Worker(i, solver, queue, s =>
-    {
-        long current = Interlocked.Increment(ref found);
-        if (config.Mode == SearchMode.Limit && current >= config.LimitN)
-            cts.Cancel();
-    }, gate, cts.Token));
-}
+    Console.Write("> ");
+    var cmd = Console.ReadLine()?.Trim().ToLowerInvariant();
+    if (cmd == null) break; // konec vstupu
 
-var sw = System.Diagnostics.Stopwatch.StartNew();
-workers.ForEach(w => w.Start());
-
-// Hlavní vlákno: mezerník přepíná pauzu, 's' vypíše stav, 'q' ukončí.
-while (workers.Any(w => w.State != WorkerState.Finished))
-{
-    if (Console.KeyAvailable)
+    switch (cmd)
     {
-        var key = Console.ReadKey(true).Key;
-        if (key == ConsoleKey.Spacebar)
-        {
-            if (gate.IsSet) { gate.Reset(); Console.WriteLine("PAUZA"); }
-            else { gate.Set(); Console.WriteLine("RESUME"); }
-        }
-        else if (key == ConsoleKey.S)
-        {
-            foreach (var w in workers)
-                Console.WriteLine($"Worker-{w.Id}: {w.State}, úloh={w.TasksDone}, řešení={w.Found}");
-        }
-        else if (key == ConsoleKey.Q)
-        {
-            cts.Cancel();
-        }
+        case "start":   controller.Start(); break;
+        case "status":  controller.Status(); break;
+        case "pause":   controller.Pause(); break;
+        case "resume":  controller.Resume(); break;
+        case "restart": controller.Restart(); break;
+        case "quit":
+            controller.Stop();
+            return;
+        case "":        break;
+        default: Console.WriteLine("Neznámý příkaz."); break;
     }
-    Thread.Sleep(50);
 }
-
-workers.ForEach(w => w.Join());
-Console.WriteLine($"Počet řešení: {found}");
-Console.WriteLine($"Čas: {sw.Elapsed.TotalSeconds:F2} s");
+controller.Stop();
