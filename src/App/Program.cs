@@ -21,21 +21,27 @@ if (config.Mode == SearchMode.Timeout)
 var sw = System.Diagnostics.Stopwatch.StartNew();
 var solver = new Solver(config, rules);
 
-int shown = 0;
 int found = 0;
-int n = solver.Solve(s =>
+object consoleLock = new(); // zámek, aby se víceřádkové výpisy z vláken nepromíchaly
+
+int n = solver.SolveParallel(s =>
 {
-    found++;
-    if (shown < 3)
+    // Atomické zvýšení, found++ by při více vláknech ztrácelo hodnoty.
+    int current = Interlocked.Increment(ref found);
+
+    // Vypíšeme jen první 3 rozpisy.
+    if (current <= 3)
     {
-        shown++; // vypíšeme jen první 3 rozpisy
-        for (int d = 0; d < s.Days; d++)
-            Console.WriteLine($"Den {d + 1}: denní={Names(s.Get(d, ShiftType.Day))}  noční={Names(s.Get(d, ShiftType.Night))}");
-        Console.WriteLine();
+        lock (consoleLock)
+        {
+            for (int d = 0; d < s.Days; d++)
+                Console.WriteLine($"Den {d + 1}: denní={Names(s.Get(d, ShiftType.Day))}  noční={Names(s.Get(d, ShiftType.Night))}");
+            Console.WriteLine();
+        }
     }
 
-    // Režim Limit: po dosažení N řešení zrušíme token a solver skončí.
-    if (config.Mode == SearchMode.Limit && found >= config.LimitN)
+    // Režim Limit: po dosažení N řešení zrušíme token, všechna vlákna skončí.
+    if (config.Mode == SearchMode.Limit && current >= config.LimitN)
         cts.Cancel();
 }, cts.Token);
 

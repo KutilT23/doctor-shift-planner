@@ -13,4 +13,5 @@ public class Config
     public SearchMode Mode { get; set; } = SearchMode.Unlimited;
     public int LimitN { get; set; } = 0;          // pro režim Limit
     public int TimeoutSeconds { get; set; } = 0;  // pro režim Timeout
+    public int Threads { get; set; } = 4; // počet pracovních vláken
 }

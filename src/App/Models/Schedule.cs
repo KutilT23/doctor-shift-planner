@@ -29,6 +29,15 @@ public class Schedule
         }
         return count;
     }
+        // Vytvoří nezávislou kopii rozpisu (každé vlákno pracuje s vlastní).
+    public Schedule Clone()
+    {
+        var copy = new Schedule(Days);
+        for (int d = 0; d < Days; d++)
+            for (int s = 0; s < 2; s++)
+                copy._slots[d, s].AddRange(_slots[d, s]);
+        return copy;
+    }
 
     public List<int> Get(int day, ShiftType type) => _slots[day, (int)type];
 }
