@@ -12,44 +12,64 @@ public class Solver
     private readonly Config _config;
     private readonly List<IRule> _rules;
     private readonly ManualResetEventSlim _gate; // otevřená = běží, zavřená = pauza
+    private const int SplitSlots = 4; // kolik prvních služeb se rozdělí do úloh
+    private int _splitDepth;          // skutečná hloubka (nesmí přesáhnout počet služeb)
 
     public Solver(Config config, List<IRule> rules, ManualResetEventSlim gate)
     {
         _config = config;
         _rules = rules;
         _gate = gate;
+        _splitDepth = Math.Min(SplitSlots, config.Days * 2);
     }
 
     // Vygeneruje úlohy: všechna platná obsazení první (denní) služby prvního dne.
+        // Vygeneruje úlohy: všechna platná obsazení prvních _splitDepth služeb.
     public List<Schedule> CreateTasks()
     {
         var tasks = new List<Schedule>();
-        CollectFirstShift(new Schedule(_config.Days), _config.DoctorsPerDayShift, 0, tasks);
+        CollectPrefix(new Schedule(_config.Days), 0, tasks);
         return tasks;
     }
 
-    // Zpracuje jednu úlohu. Vrací počet řešení nalezených v této úloze.
+    // Zpracuje jednu úlohu: pokračuje od první neobsazené služby.
     public long RunTask(Schedule start, Action<Schedule> onSolution, CancellationToken token)
     {
         long local = 0;
-        Fill(start, 1, onSolution, token, ref local); // slot 1 = noční služba dne 1
+        Fill(start, _splitDepth, onSolution, token, ref local);
         return local;
     }
 
-    private void CollectFirstShift(Schedule schedule, int needed, int startIdx, List<Schedule> result)
+    // Rekurzivně obsadí služby 0.._splitDepth-1 a každou platnou kombinaci uloží jako úlohu.
+    private void CollectPrefix(Schedule schedule, int slot, List<Schedule> result)
+    {
+        if (slot == _splitDepth)
+        {
+            result.Add(schedule.Clone());
+            return;
+        }
+
+        int day = slot / 2;
+        var type = slot % 2 == 0 ? ShiftType.Day : ShiftType.Night;
+        int needed = type == ShiftType.Day ? _config.DoctorsPerDayShift : _config.DoctorsPerNightShift;
+        CollectShift(schedule, slot, day, type, needed, 0, result);
+    }
+
+    private void CollectShift(Schedule schedule, int slot, int day, ShiftType type,
+                              int needed, int startIdx, List<Schedule> result)
     {
         if (needed == 0)
         {
-            result.Add(schedule.Clone());
+            CollectPrefix(schedule, slot + 1, result);
             return;
         }
         for (int i = startIdx; i < _config.Doctors.Count; i++)
         {
             int id = _config.Doctors[i].Id;
-            if (!_rules.All(r => r.CanAssign(schedule, _config, 0, ShiftType.Day, id))) continue;
-            var list = schedule.Get(0, ShiftType.Day);
+            if (!_rules.All(r => r.CanAssign(schedule, _config, day, type, id))) continue;
+            var list = schedule.Get(day, type);
             list.Add(id);
-            CollectFirstShift(schedule, needed - 1, i + 1, result);
+            CollectShift(schedule, slot, day, type, needed - 1, i + 1, result);
             list.RemoveAt(list.Count - 1);
         }
     }
