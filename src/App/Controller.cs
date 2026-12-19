@@ -22,6 +22,7 @@ public class Controller
     private bool _started;
     private int _finishedWorkers;
     private volatile bool _stopping;
+    private readonly ConcurrentQueue<Schedule> _samples = new(); // prvních pár nalezených rozpisů
 
 
    public bool IsRunning =>
@@ -39,10 +40,11 @@ public class Controller
         lock (_lock)
         {
             if (IsRunning) { Console.WriteLine("Výpočet už běží."); return; }
-             if (_started) Stop(); // uklidí předchozí doběhlý výpočet
+            if (_started) Stop(); // uklidí předchozí doběhlý výpočet
             _stopping = false;
 
             _found = 0;
+            _samples.Clear(); // smaže ukázky z minulého běhu
             _cts = new CancellationTokenSource();
             if (_config.Mode == SearchMode.Timeout)
                 _cts.CancelAfter(TimeSpan.FromSeconds(_config.TimeoutSeconds));
@@ -59,13 +61,14 @@ public class Controller
                 _workers.Add(new Worker(i, solver, queue, s =>
                 {
                     long current = Interlocked.Increment(ref _found);
+                    if (_samples.Count < 10) _samples.Enqueue(s.Clone()); // uložíme kopii
                     if (_config.Mode == SearchMode.Limit && current >= _config.LimitN)
                         cts.Cancel();
-            }, _gate, cts.Token, OnWorkerFinished));
+                }, _gate, cts.Token, OnWorkerFinished));
             }
 
             _sw.Restart();
-                _started = true;
+            _started = true;
             _workers.ForEach(w => w.Start());
             Console.WriteLine("Spuštěno.");
             Logger.Log($"START: {_config.Threads} vláken");
@@ -121,6 +124,21 @@ public class Controller
                           $"čas {_sw.Elapsed.TotalSeconds:F1} s, řešení {Interlocked.Read(ref _found)}");
         foreach (var w in _workers)
             Console.WriteLine($"  Worker-{w.Id}: {w.State}, úloh={w.TasksDone}, řešení={w.Found}");
+    }
+    public void Show(int count)
+    {
+        if (_samples.IsEmpty) { Console.WriteLine("Zatím žádné řešení."); return; }
+
+        string Names(List<int> ids) =>
+            string.Join(",", ids.Select(id => _config.Doctors.First(x => x.Id == id).Name));
+
+        int n = 0;
+        foreach (var s in _samples.Take(count))
+        {
+            Console.WriteLine($"Řešení {++n}:");
+            for (int d = 0; d < s.Days; d++)
+                Console.WriteLine($"  Den {d + 1}: denní={Names(s.Get(d, ShiftType.Day))}  noční={Names(s.Get(d, ShiftType.Night))}");
+        }
     }
     private void OnWorkerFinished()
     {
