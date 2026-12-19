@@ -16,5 +16,15 @@ public class Doctor
     public bool OnlyDay { get; set; }                       // smí jen denní
     public int? MinShifts { get; set; }                     // min. počet služeb celkem (null = bez limitu)
     public int? MaxShifts { get; set; }                     // max. počet služeb celkem (null = bez limitu)
+    public List<int> MustWorkWith { get; set; } = new();   // musí sloužit s aspoň jedním z nich
+    public List<int> CannotWorkWith { get; set; } = new(); // nesmí sloužit společně s těmito
+    public List<int> VacationDays { get; set; } = new();   // dovolená (dny od 1)
+    public int? MinShiftsPerWeek { get; set; }             // min. služeb v každém týdnu
+    public int? MaxShiftsPerWeek { get; set; }             // max. služeb v každém týdnu
+    public int? OnlyDayUntilDay { get; set; }              // do tohoto dne (včetně) jen denní
+    public int? OnlyNightUntilDay { get; set; }            // do tohoto dne (včetně) jen noční
+    public int? OnlyDayFromDay { get; set; }               // od tohoto dne jen denní
+    public int? OnlyNightFromDay { get; set; }             // od tohoto dne jen noční
+    public int? MaxConsecutiveNights { get; set; }         // max. nocí za sebou
 
 }

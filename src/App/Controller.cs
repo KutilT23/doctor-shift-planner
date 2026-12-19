@@ -21,6 +21,7 @@ public class Controller
     private long _found;
     private bool _started;
     private int _finishedWorkers;
+    private volatile bool _stopping;
 
 
    public bool IsRunning =>
@@ -39,6 +40,7 @@ public class Controller
         {
             if (IsRunning) { Console.WriteLine("Výpočet už běží."); return; }
              if (_started) Stop(); // uklidí předchozí doběhlý výpočet
+            _stopping = false;
 
             _found = 0;
             _cts = new CancellationTokenSource();
@@ -66,6 +68,7 @@ public class Controller
                 _started = true;
             _workers.ForEach(w => w.Start());
             Console.WriteLine("Spuštěno.");
+            Logger.Log($"START: {_config.Threads} vláken");
         }
     }
 
@@ -74,6 +77,7 @@ public class Controller
         if (!IsRunning) { Console.WriteLine("Nic neběží."); return; }
         if (IsPaused) { Console.WriteLine("Výpočet už je pozastaven."); return; }
         _gate!.Reset();
+        Logger.Log("PAUZA");
         Console.WriteLine("Pozastaveno.");
     }
 
@@ -82,6 +86,7 @@ public class Controller
         if (!IsRunning) { Console.WriteLine("Nic neběží."); return; }
         if (!IsPaused) { Console.WriteLine("Výpočet není pozastaven."); return; }
         _gate!.Set();
+        Logger.Log("RESUME");
         Console.WriteLine("Obnoveno.");
     }
 
@@ -91,10 +96,12 @@ public class Controller
         lock (_lock)
         {
             if (!_started) return;
+            _stopping = true;
             _cts!.Cancel();
             _gate!.Set(); // probudí případně pozastavená vlákna, ať se mohou ukončit
             _workers.ForEach(w => w.Join());
             _started = false;
+            Logger.Log("STOP: vlákna ukončena");
             _cts.Dispose();
         }
     }
@@ -115,11 +122,13 @@ public class Controller
         foreach (var w in _workers)
             Console.WriteLine($"  Worker-{w.Id}: {w.State}, úloh={w.TasksDone}, řešení={w.Found}");
     }
-      private void OnWorkerFinished()
+    private void OnWorkerFinished()
     {
         if (Interlocked.Increment(ref _finishedWorkers) == _config.Threads)
         {
-             _sw.Stop();
+            _sw.Stop();
+            Logger.Log($"Všechna vlákna doběhla, řešení {Interlocked.Read(ref _found)}, čas {_sw.Elapsed.TotalSeconds:F2} s");
+            if (_stopping) return; // při restartu a quit nic nevypisuj
             Console.WriteLine();
             Console.WriteLine($"Výpočet dokončen: řešení {Interlocked.Read(ref _found)}, čas {_sw.Elapsed.TotalSeconds:F2} s");
             Console.Write("> ");

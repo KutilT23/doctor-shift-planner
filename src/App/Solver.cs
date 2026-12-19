@@ -23,8 +23,7 @@ public class Solver
         _splitDepth = Math.Min(SplitSlots, config.Days * 2);
     }
 
-    // Vygeneruje úlohy: všechna platná obsazení první (denní) služby prvního dne.
-        // Vygeneruje úlohy: všechna platná obsazení prvních _splitDepth služeb.
+    // Vygeneruje úlohy: všechna platná obsazení prvních _splitDepth služeb.
     public List<Schedule> CreateTasks()
     {
         var tasks = new List<Schedule>();
@@ -51,7 +50,7 @@ public class Solver
 
         int day = slot / 2;
         var type = slot % 2 == 0 ? ShiftType.Day : ShiftType.Night;
-        int needed = type == ShiftType.Day ? _config.DoctorsPerDayShift : _config.DoctorsPerNightShift;
+        int needed = _config.Needed(day, type);
         CollectShift(schedule, slot, day, type, needed, 0, result);
     }
 
@@ -60,6 +59,7 @@ public class Solver
     {
         if (needed == 0)
         {
+            if (!_rules.All(r => r.IsShiftValid(schedule, _config, day, type))) return;
             CollectPrefix(schedule, slot + 1, result);
             return;
         }
@@ -90,7 +90,7 @@ public class Solver
 
         int day = slot / 2;
         var type = slot % 2 == 0 ? ShiftType.Day : ShiftType.Night;
-        int needed = type == ShiftType.Day ? _config.DoctorsPerDayShift : _config.DoctorsPerNightShift;
+        int needed = _config.Needed(day, type);
 
         FillShift(schedule, slot, day, type, needed, 0, onSolution, token, ref count);
     }
@@ -101,6 +101,7 @@ public class Solver
     {
         if (needed == 0)
         {
+            if (!_rules.All(r => r.IsShiftValid(schedule, _config, day, type))) return;
             Fill(schedule, slot + 1, onSolution, token, ref count);
             return;
         }

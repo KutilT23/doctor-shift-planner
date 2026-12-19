@@ -17,4 +17,7 @@ public interface IRule
      // Kontrola hotového rozpisu. Výchozí implementace nic nezakazuje,
     // takže ji musí přepsat jen pravidla, která to potřebují.
     bool IsValid(Schedule schedule, Config config) => true;
+
+    // Kontrola hned po obsazení celé služby (day, type). Výchozí: nic nezakazuje.
+    bool IsShiftValid(Schedule schedule, Config config, int day, ShiftType type) => true;
 }

@@ -9,12 +9,17 @@ namespace App.Rules;
 public static class RuleFactory
 {
     // Nová pravidla se přidávají jen sem, solver ani Program se nemění.
-    public static List<IRule> Create(Config config) => new()
+        public static List<IRule> Create(Config config) => new()
     {
         new MaxOneShiftPerDayRule(),
         new NoDayAfterNightRule(),
         new DoctorUnavailableRule(),
         new AllowedShiftTypeRule(),
-        new ShiftCountRule()
+        new ShiftCountRule(),
+        new PairRule(),
+        new QualificationRule(),
+        new VacationRule(),
+        new ConsecutiveRule(),
+        new WeeklyShiftRule()
     };
 }

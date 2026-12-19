@@ -14,4 +14,21 @@ public class Config
     public int LimitN { get; set; } = 0;          // pro režim Limit
     public int TimeoutSeconds { get; set; } = 0;  // pro režim Timeout
     public int Threads { get; set; } = 4; // počet pracovních vláken
+    public string RequiredQualification { get; set; } = "";
+    public int RequiredQualifiedPerShift { get; set; } = 0;
+    public int WeekdayDayDoctors { get; set; } = 0;     // 0 = použij DoctorsPerDayShift
+    public int WeekendDayDoctors { get; set; } = 0;
+    public int WeekdayNightDoctors { get; set; } = 0;
+    public int WeekendNightDoctors { get; set; } = 0;
+    public int? FirstDayOfWeek { get; set; }            // 1 = den 1 je pondělí (výchozí)
+
+    public int Needed(int day, ShiftType type)
+    {
+        bool weekend = (day % 7) >= 5; // dny 6 a 7 v týdnu = víkend
+        int w = type == ShiftType.Day
+            ? (weekend ? WeekendDayDoctors : WeekdayDayDoctors)
+            : (weekend ? WeekendNightDoctors : WeekdayNightDoctors);
+        if (w > 0) return w;
+        return type == ShiftType.Day ? DoctorsPerDayShift : DoctorsPerNightShift;
+    }
 }
