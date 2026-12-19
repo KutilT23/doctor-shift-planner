@@ -44,26 +44,30 @@ public class Worker
 
     public void Join() => _thread?.Join();
 
-    private void Run()
+        private void Run()
     {
+        Logger.Log("Vlákno spuštěno");
         try
         {
-            // Dokud ve frontě něco je, vezmi úlohu a zpracuj ji.
             while (_queue.TryDequeue(out var task))
             {
                 State = _gate.IsSet ? WorkerState.Running : WorkerState.Paused;
-                long n = _solver.RunTask(task, s =>
+                Logger.Log("Začátek úlohy");
+                _solver.RunTask(task, s =>
                 {
                     Interlocked.Increment(ref _found);
                     _onSolution(s);
                 }, _token);
-                Interlocked.Increment(ref TasksDone);
+                int done = Interlocked.Increment(ref TasksDone);
+                Logger.Log($"Konec úlohy č. {done}, řešení celkem {Found}");
             }
         }
-        catch (OperationCanceledException) { /* ukončeno zvenku, je to v pořádku */ }
+        catch (OperationCanceledException) { Logger.Log("Vlákno přerušeno zvenku"); }
+        catch (Exception ex) { Logger.Log($"CHYBA: {ex}"); throw; }
         finally
         {
             State = WorkerState.Finished;
+            Logger.Log($"Vlákno skončilo, úloh {TasksDone}, řešení {Found}");
             _onFinished();
         }
     }

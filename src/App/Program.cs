@@ -11,6 +11,9 @@ var configPath = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirecto
 var config = ConfigLoader.Load(configPath);
 var rules = RuleFactory.Create(config);
 var controller = new Controller(config, rules);
+var logName = $"log_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.txt";
+Logger.Init(Path.Combine(AppContext.BaseDirectory, logName));
+Logger.Log($"Konfigurace: {configPath}, dní={config.Days}, lékařů={config.Doctors.Count}, vláken={config.Threads}, režim={config.Mode}");
 
 Console.WriteLine($"Konfigurace: {configPath}");
 Console.WriteLine($"Dní: {config.Days}, lékařů: {config.Doctors.Count}, vláken: {config.Threads}, režim: {config.Mode}");
@@ -21,6 +24,7 @@ while (true)
     Console.Write("> ");
     var cmd = Console.ReadLine()?.Trim().ToLowerInvariant();
     if (cmd == null) break; // konec vstupu
+    if (cmd != "") Logger.Log($"Příkaz: {cmd}");
 
     switch (cmd)
     {
@@ -31,9 +35,11 @@ while (true)
         case "restart": controller.Restart(); break;
         case "quit":
             controller.Stop();
+            Logger.Close();
             return;
         case "":        break;
         default: Console.WriteLine("Neznámý příkaz."); break;
     }
 }
 controller.Stop();
+Logger.Close();
