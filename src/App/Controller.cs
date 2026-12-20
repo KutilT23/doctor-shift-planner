@@ -23,6 +23,7 @@ public class Controller
     private int _finishedWorkers;
     private volatile bool _stopping;
     private readonly ConcurrentQueue<Schedule> _samples = new(); // prvních pár nalezených rozpisů
+    private Solver? _solver; // poslední použitý solver (pro příkaz why)
 
 
    public bool IsRunning =>
@@ -51,6 +52,7 @@ public class Controller
 
             _gate = new ManualResetEventSlim(true); // otevřená = běží
             var solver = new Solver(_config, _rules, _gate);
+            _solver = solver;
             var queue = new ConcurrentQueue<Schedule>(solver.CreateTasks());
 
             var cts = _cts; // lokální kopie pro lambdu
@@ -139,6 +141,45 @@ public class Controller
             for (int d = 0; d < s.Days; d++)
                 Console.WriteLine($"  Den {d + 1}: denní={Names(s.Get(d, ShiftType.Day))}  noční={Names(s.Get(d, ShiftType.Night))}");
         }
+    }
+        // Vysvětlí, proč nebylo nalezeno řešení: kde se výpočet zasekl a kdo byl vyřazen kterým pravidlem.
+    public void Why()
+    {
+        if (_solver == null) { Console.WriteLine("Výpočet ještě nebyl spuštěn."); return; }
+        if (IsRunning) { Console.WriteLine("Počkej na doběh výpočtu."); return; }
+        if (_config.Mode == SearchMode.Timeout && _sw.Elapsed.TotalSeconds >= _config.TimeoutSeconds)
+        {
+            Console.WriteLine("Výpočet skončil časovým limitem, nelze říct, zda řešení existuje.");
+            return;
+        }
+        if (Interlocked.Read(ref _found) > 0) { Console.WriteLine("Řešení existuje, není co vysvětlovat."); return; }
+
+        int slot = _solver.DeepestSlot;
+        var schedule = _solver.DeepestSchedule;
+        if (schedule == null || slot < 0) { Console.WriteLine("Nejsou k dispozici data."); return; }
+
+        // Nejhlubší dosažený slot je ten, který se nepodařilo obsadit.
+        int day = slot / 2;
+        var type = slot % 2 == 0 ? ShiftType.Day : ShiftType.Night;
+        if (slot >= _config.Days * 2) { Console.WriteLine("Rozpis se podařilo sestavit celý, ale neprošel závěrečnou kontrolou."); return; }
+
+        int needed = _config.Needed(day, type);
+        var onShift = schedule.Get(day, type).ToList();
+        var available = new List<string>();
+        var excluded = new List<string>();
+
+        foreach (var d in _config.Doctors)
+        {
+            var rule = _rules.FirstOrDefault(r => !r.CanAssign(schedule, _config, day, type, d.Id));
+            if (rule == null) available.Add(d.Name);
+            else excluded.Add($"{d.Name} ({rule.Name})");
+        }
+
+        Console.WriteLine($"Řešení neexistuje. Nejdál se výpočet dostal na den {day + 1}, {(type == ShiftType.Day ? "denní" : "noční")} službu.");
+        Console.WriteLine($"Potřeba lékařů: {needed}, dostupných: {available.Count} ({string.Join(", ", available)}).");
+        if (excluded.Count > 0)
+            Console.WriteLine($"Vyřazeni: {string.Join("; ", excluded)}.");
+        Logger.Log($"WHY: den {day + 1} {type}, potřeba {needed}, dostupných {available.Count}");
     }
     private void OnWorkerFinished()
     {

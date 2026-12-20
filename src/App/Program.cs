@@ -17,7 +17,7 @@ Logger.Log($"Konfigurace: {configPath}, dní={config.Days}, lékařů={config.Do
 
 Console.WriteLine($"Konfigurace: {configPath}");
 Console.WriteLine($"Dní: {config.Days}, lékařů: {config.Doctors.Count}, vláken: {config.Threads}, režim: {config.Mode}");
-Console.WriteLine("Příkazy: start, status, show, pause, resume, restart, quit");
+Console.WriteLine("Příkazy: start, status, show, why, pause, resume, restart, quit");
 
 while (true)
 {
@@ -37,6 +37,7 @@ while (true)
             int count = parts.Length > 1 && int.TryParse(parts[1], out var c) ? c : 3;
             controller.Show(count);
             break;
+        case "why":     controller.Why(); break;    
         case "pause":   controller.Pause(); break;
         case "resume":  controller.Resume(); break;
         case "restart": controller.Restart(); break;

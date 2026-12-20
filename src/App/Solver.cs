@@ -14,6 +14,10 @@ public class Solver
     private readonly ManualResetEventSlim _gate; // otevřená = běží, zavřená = pauza
     private const int SplitSlots = 4; // kolik prvních služeb se rozdělí do úloh
     private int _splitDepth;          // skutečná hloubka (nesmí přesáhnout počet služeb)
+    private int _deepestSlot = -1;                  // nejhlubší slot, do kterého se solver dostal
+    public int DeepestSlot => Volatile.Read(ref _deepestSlot);
+    public Schedule? DeepestSchedule { get; private set; } // kopie rozpisu v tom okamžiku
+    private readonly object _deepLock = new();
 
     public Solver(Config config, List<IRule> rules, ManualResetEventSlim gate)
     {
@@ -79,6 +83,7 @@ public class Solver
     {
         token.ThrowIfCancellationRequested(); // ukončení zvenku
         _gate.Wait(token);                    // pauza: vlákno tu čeká, dokud se brána neotevře
+        RecordDepth(schedule, slot);
 
         if (slot == _config.Days * 2)
         {
@@ -115,6 +120,18 @@ public class Solver
             list.Add(id);
             FillShift(schedule, slot, day, type, needed - 1, i + 1, onSolution, token, ref count);
             list.RemoveAt(list.Count - 1);
+        }
+    }
+        // Zaznamená, že se vlákno dostalo na daný slot. Kopii rozpisu bereme jen
+    // při novém rekordu, takže to výpočet téměř nezpomalí.
+    private void RecordDepth(Schedule schedule, int slot)
+    {
+        if (slot <= Volatile.Read(ref _deepestSlot)) return;
+        lock (_deepLock)
+        {
+            if (slot <= _deepestSlot) return;
+            _deepestSlot = slot;
+            DeepestSchedule = schedule.Clone();
         }
     }
 }
