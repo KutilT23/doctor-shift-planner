@@ -14,12 +14,18 @@ public class PairRule : IRule
     {
         var doctor = config.Doctors.First(d => d.Id == doctorId);
         var onShift = schedule.Get(day, type);
+        bool weekday = (day % 7) < 5; // dny 0 až 4 v týdnu = pondělí až pátek
 
-        // Zakázané dvojice: platí oběma směry.
         foreach (var other in onShift)
         {
             var o = config.Doctors.First(d => d.Id == other);
+
+            // Zakázané dvojice: platí oběma směry.
             if (doctor.CannotWorkWith.Contains(other) || o.CannotWorkWith.Contains(doctorId))
+                return false;
+
+            // Zakázané dvojice jen ve všední dny (např. Eva a Filip smí spolu jen o víkendu).
+            if (weekday && (doctor.CannotWorkWithWeekdays.Contains(other) || o.CannotWorkWithWeekdays.Contains(doctorId)))
                 return false;
         }
         return true;

@@ -26,5 +26,8 @@ public class Doctor
     public int? OnlyDayFromDay { get; set; }               // od tohoto dne jen denní
     public int? OnlyNightFromDay { get; set; }             // od tohoto dne jen noční
     public int? MaxConsecutiveNights { get; set; }         // max. nocí za sebou
+    public List<int> CannotWorkWithWeekdays { get; set; } = new(); // nesmí spolu ve všední dny
+    public int? MaxConsecutiveDays { get; set; }     // max. dnů za sebou se službou (denní nebo noční)
+    public int? MinDayShiftsPerWeek { get; set; }    // min. denních služeb v každém týdnu
 
 }

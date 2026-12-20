@@ -12,14 +12,27 @@ public class ConsecutiveRule : IRule
 
     public bool CanAssign(Schedule schedule, Config config, int day, ShiftType type, int doctorId)
     {
-        if (type != ShiftType.Night) return true;
         var d = config.Doctors.First(x => x.Id == doctorId);
-        int max = d.MaxConsecutiveNights ?? 0;
-        if (max <= 0) return true;
+
+        // Max. dnů za sebou (jakákoli služba).
+        int maxDays = d.MaxConsecutiveDays ?? 0;
+        if (maxDays > 0)
+        {
+            int run = 0;
+            for (int i = day - 1; i >= 0 &&
+                 (schedule.Get(i, ShiftType.Day).Contains(doctorId) || schedule.Get(i, ShiftType.Night).Contains(doctorId)); i--)
+                run++;
+            if (run >= maxDays) return false;
+        }
+
+        // Max. nocí za sebou.
+        if (type != ShiftType.Night) return true;
+        int maxNights = d.MaxConsecutiveNights ?? 0;
+        if (maxNights <= 0) return true;
 
         int streak = 0;
         for (int i = day - 1; i >= 0 && schedule.Get(i, ShiftType.Night).Contains(doctorId); i--)
             streak++;
-        return streak < max; // další noc by byla (streak + 1)-tá v řadě
+        return streak < maxNights;
     }
 }
