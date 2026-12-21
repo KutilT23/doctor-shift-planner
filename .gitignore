@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 *.swp
 # Log aplikace
 log*.txt
+# Spustitelná verze k odevzdání
+!/bin/
+/bin/*
+!/bin/App.exe
+!/bin/config.json
