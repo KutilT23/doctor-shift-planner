@@ -1,0 +1,21 @@
+{
+  "days": 28,
+  "mode": "Limit",
+  "limitN": 1,
+  "threads": 4,
+  "weekdayDayDoctors": 3,
+  "weekendDayDoctors": 2,
+  "doctorsPerNightShift": 2,
+  "doctors": [
+    { "id": 1, "name": "Adam",     "vacationDays": [8,9,10,11,12,13,14] },
+    { "id": 2, "name": "Barbora",  "unavailableDays": [1,8,15] },
+    { "id": 3, "name": "Cyril",    "onlyDayUntilDay": 14 },
+    { "id": 4, "name": "David",    "maxShifts": 8 },
+    { "id": 5, "name": "Eva",      "cannotWorkWithWeekdays": [6] },
+    { "id": 6, "name": "Filip" },
+    { "id": 7, "name": "Gabriela", "maxConsecutiveDays": 3 },
+    { "id": 8, "name": "Hana",     "minDayShiftsPerWeek": 1 },
+    { "id": 9, "name": "Ivan" },
+    { "id": 10,"name": "Jana" }
+  ]
+}

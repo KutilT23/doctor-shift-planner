@@ -1,0 +1,15 @@
+{
+  "days": 7,
+  "mode": "Unlimited",
+  "threads": 4,
+  "doctorsPerDayShift": 2,
+  "doctorsPerNightShift": 2,
+  "doctors": [
+    { "id": 1, "name": "Adam",     "unavailableDays": [5] },
+    { "id": 2, "name": "Barbora",  "unavailableDays": [5] },
+    { "id": 3, "name": "Cyril",    "unavailableDays": [5] },
+    { "id": 4, "name": "David",    "vacationDays": [5] },
+    { "id": 5, "name": "Eva" },
+    { "id": 6, "name": "Filip" }
+  ]
+}

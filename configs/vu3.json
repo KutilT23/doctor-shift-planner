@@ -1,0 +1,20 @@
+{
+  "days": 7,
+  "mode": "Limit",
+  "limitN": 10,
+  "threads": 4,
+  "doctorsPerDayShift": 2,
+  "doctorsPerNightShift": 2,
+  "requiredQualification": "chirurgie",
+  "requiredQualifiedPerShift": 1,
+  "doctors": [
+    { "id": 1, "name": "Adam",     "qualifications": ["chirurgie"] },
+    { "id": 2, "name": "Barbora",  "qualifications": ["chirurgie"], "cannotWorkWith": [3] },
+    { "id": 3, "name": "Cyril",    "qualifications": ["chirurgie"], "cannotWorkWith": [2] },
+    { "id": 4, "name": "David",    "mustWorkWith": [1, 7] },
+    { "id": 5, "name": "Eva",      "unavailableDays": [2, 4] },
+    { "id": 6, "name": "Filip",    "unavailableDays": [6, 7] },
+    { "id": 7, "name": "Gabriela", "qualifications": ["chirurgie", "intenzivní medicína"], "maxConsecutiveNights": 1 },
+    { "id": 8, "name": "Hana",     "qualifications": ["anesteziologie"], "onlyDay": true }
+  ]
+}
