@@ -6,67 +6,46 @@
 
 Konzolová aplikace, která paralelně hledá rozpisy 12hodinových služeb lékařů (denní a noční) podle konfigurace v JSON souboru.
 
-## Požadavky
-
-- Windows x64
-- Hotová verze `bin/App.exe` (self-contained) nepotřebuje nic dalšího.
-- Pro sestavení ze zdrojů je potřeba .NET SDK (verze viz `src/App/App.csproj`).
-
 ## Spuštění
 
+Hotová aplikace je ve složce `bin` (self-contained, nepotřebuje nainstalované .NET). Spouští se z kořene repozitáře:
+
 ```powershell
-bin\App.exe                 # použije config.json vedle programu
-bin\App.exe moje.json       # použije zadaný konfigurační soubor
+.\bin\App.exe                      # výchozí konfigurace bin\config.json (VT2)
+.\bin\App.exe configs\vu3.json     # jiná situace
 ```
 
-Ze zdrojů:
+Ukázkové situace ve složce `configs`: `vt2.json`, `vu3.json`, `o4v.json`, `r5x.json`.
+
+Ze zdrojů: `dotnet run --project src/App`
+
+Vytvoření spustitelné verze:
 
 ```powershell
-dotnet run --project src/App
+dotnet publish src/App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o bin
 ```
 
 ## Ovládání
 
-Po spuštění aplikace nic nepočítá sama, čeká na příkaz:
+Po spuštění aplikace čeká na příkaz:
 
 | Příkaz | Význam |
 |---|---|
-| `start` | spustí hledání rozpisů podle konfigurace |
+| `start` | spustí hledání rozpisů |
 | `status` | stav výpočtu a jednotlivých vláken |
 | `show [N]` | vypíše prvních N nalezených rozpisů (výchozí 3) |
 | `why` | po výpočtu bez řešení vysvětlí, proč řešení neexistuje |
 | `pause` / `resume` | pozastaví / obnoví výpočet |
-| `restart` | ukončí výpočet a spustí ho znovu od začátku |
+| `restart` | ukončí výpočet a spustí ho znovu |
 | `quit` | ukončí aplikaci včetně všech vláken |
 
 ## Konfigurace
 
-Soubor JSON, dny se číslují od 1. Hlavní položky:
-
-- `days`: počet dní plánovaného období
-- `mode`: `Unlimited` (všechna řešení), `Limit` (s `limitN`), `Timeout` (s `timeoutSeconds`)
-- `threads`: počet pracovních vláken
-- `doctorsPerDayShift`, `doctorsPerNightShift`, případně `weekdayDayDoctors`, `weekendDayDoctors`: počty lékařů na službě
-- `requiredQualification`, `requiredQualifiedPerShift`: kvalifikace na službě
-- `doctors`: seznam lékařů s omezeními, např. `unavailableDays`, `vacationDays`, `onlyDay`, `onlyNight`, `minShifts`, `maxShifts`, `mustWorkWith`, `cannotWorkWith`, `maxConsecutiveNights`, `maxConsecutiveDays`
-
-Ukázka (VT2):
-
-```json
-{
-  "days": 7,
-  "mode": "Unlimited",
-  "threads": 4,
-  "doctors": [
-    { "id": 1, "name": "Adam", "unavailableDays": [1, 3] },
-    { "id": 2, "name": "Barbora", "unavailableDays": [6, 7] }
-  ]
-}
-```
+JSON soubor, dny se číslují od 1. Hlavní položky: `days`, `mode` (`Unlimited`, `Limit` + `limitN`, `Timeout` + `timeoutSeconds`), `threads`, počty lékařů na službu (`doctorsPerDayShift`, `doctorsPerNightShift`, `weekdayDayDoctors`, `weekendDayDoctors`), kvalifikace (`requiredQualification`, `requiredQualifiedPerShift`) a `doctors` s omezeními (`unavailableDays`, `vacationDays`, `onlyDay`, `onlyNight`, `minShifts`, `maxShifts`, `mustWorkWith`, `cannotWorkWith`, `maxConsecutiveNights`, `maxConsecutiveDays` a další).
 
 ## Logy
 
-Každý běh zapisuje soubor `log_<datum>_<čas>.txt` vedle programu. Řádek obsahuje čas, jméno vlákna a událost.
+Každý běh zapisuje `log_<datum>_<čas>.txt` vedle programu (čas, jméno vlákna, událost).
 
 ## Testy
 
@@ -74,10 +53,6 @@ Každý běh zapisuje soubor `log_<datum>_<čas>.txt` vedle programu. Řádek ob
 dotnet test test/App.Tests
 ```
 
-## Struktura repozitáře
+## Struktura
 
-- `src/`: zdrojové kódy
-- `test/`: jednotkové testy
-- `doc/`: dokumentace
-- `bin/`: spustitelná verze
-- `lib/`: cizí kód (zatím žádný)
+`src/` zdrojové kódy, `test/` testy, `doc/` dokumentace, `bin/` spustitelná verze, `configs/` ukázkové situace, `lib/` cizí kód (žádný).
