@@ -8,7 +8,6 @@ public class Doctor
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public bool IsCertified { get; set; }
     public HashSet<string> Qualifications { get; set; } = new();
 
      public List<int> UnavailableDays { get; set; } = new(); // dny, kdy nemůže (1 = pondělí)

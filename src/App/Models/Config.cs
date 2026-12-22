@@ -20,7 +20,6 @@ public class Config
     public int WeekendDayDoctors { get; set; } = 0;
     public int WeekdayNightDoctors { get; set; } = 0;
     public int WeekendNightDoctors { get; set; } = 0;
-    public int? FirstDayOfWeek { get; set; }            // 1 = den 1 je pondělí (výchozí)
 
     public int Needed(int day, ShiftType type)
     {

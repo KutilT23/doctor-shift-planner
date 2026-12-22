@@ -164,7 +164,6 @@ public class Controller
         if (slot >= _config.Days * 2) { Console.WriteLine("Rozpis se podařilo sestavit celý, ale neprošel závěrečnou kontrolou."); return; }
 
         int needed = _config.Needed(day, type);
-        var onShift = schedule.Get(day, type).ToList();
         var available = new List<string>();
         var excluded = new List<string>();
 
